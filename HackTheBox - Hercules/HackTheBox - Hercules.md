@@ -18,7 +18,7 @@ En conjunto, los resultados evidenciaron que la acumulación de debilidades apar
 
 La fase inicial de reconocimiento de la infraestructura se orientó a verificar la accesibilidad del sistema objetivo y caracterizar su superficie de exposición mediante la identificación de los servicios de red disponibles. Para ello, se estableció como dirección de referencia 10.129.242.196, correspondiente al activo objeto de evaluación.
 
-<img src="assets/0.jpg">
+<img src="assets/0.png">
 
 En primera instancia, se efectuó una comprobación preliminar de conectividad mediante el envío de cinco solicitudes ICMP de tipo Echo Request hacia la dirección IP identificada. Esta operación tenía como finalidad determinar si el sistema respondía a los mecanismos convencionales de diagnóstico de conectividad a nivel de red, proporcionando una primera aproximación a su accesibilidad desde el entorno de análisis. Conviene precisar que la ausencia de respuestas ICMP no constituye, por sí misma, una evidencia concluyente de indisponibilidad, puesto que este tráfico puede encontrarse restringido mediante políticas de filtrado o mecanismos de protección perimetral.
 
