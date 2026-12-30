@@ -369,3 +369,39 @@ Read data files from: /usr/share/nmap
 Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
 # Nmap done at Sun Dec 13 21:49:55 2026 -- 1 IP address (1 host up) scanned in 102.80 seconds
 ```
+Los resultados obtenidos durante la fase de enumeración de servicios evidenciaron una superficie de exposición característica de una infraestructura Microsoft Active Directory, con múltiples componentes asociados a la prestación de servicios de directorio, autenticación centralizada y administración remota. La identificación de Kerberos sobre el puerto TCP/88, conjuntamente con los servicios LDAP y LDAPS expuestos en los puertos TCP/389 y TCP/636, así como las interfaces de catálogo global accesibles mediante TCP/3268 y TCP/3269, permitió establecer una correspondencia funcional con la arquitectura de un controlador de dominio. Esta caracterización se vio reforzada por la presencia de SMB sobre TCP/445, RPC Endpoint Mapper sobre TCP/135 y Active Directory Web Services (ADWS) sobre TCP/9389, cuya concurrencia resulta coherente con las funciones de administración y comunicación propias de un entorno de directorio corporativo.
+
+Entre los servicios identificados, adquirieron especial relevancia los puntos de exposición HTTP y HTTPS, asociados a una instancia de Internet Information Services (IIS) accesible mediante los puertos TCP/80 y TCP/443, respectivamente. Asimismo, se constató la disponibilidad del servicio Windows Remote Management (WinRM) sobre TCP/5986, correspondiente al transporte HTTPS, en contraposición al puerto TCP/5985 habitualmente utilizado para comunicaciones HTTP. Esta configuración evidenciaba la exposición de un canal de administración remota cifrado, aunque su identificación no permitía determinar, por sí sola, la existencia de restricciones adicionales sobre otros mecanismos de conexión.
+
+La información recopilada mediante Nmap permitió identificar el dominio hercules.htb y el nombre de host dc.hercules.htb, asociado al controlador de dominio objeto de análisis. Con el propósito de garantizar una resolución nominal consistente durante las sucesivas actividades de reconocimiento, se procedió a incorporar las correspondencias pertinentes al fichero local /etc/hosts, evitando así posibles dependencias de mecanismos externos de resolución DNS.
+
+<img src="assets/1.png">
+
+<p align="center"><strong><u>HTTP</u></strong></p>
+
+Posteriormente, se inició la inspección de la superficie web expuesta. El acceso inicial al servicio HTTP, disponible en el puerto TCP/80, desencadenó una redirección hacia https://hercules.htb, donde se identificó una interfaz web de presentación corporativa correspondiente a una entidad denominada Hercules. 
+
+<img src="assets/2.png">
+
+El examen de los distintos elementos publicados permitió localizar, dentro de la sección de contacto, una dirección de correo electrónico cuyo dominio coincidía con hercules.htb, proporcionando un elemento adicional de corroboración respecto de la información previamente obtenida durante la enumeración de red.
+
+<img src="assets/3.png">
+
+Con objeto de ampliar el conocimiento sobre la estructura de recursos accesibles y detectar posibles puntos de entrada no identificados mediante la navegación convencional, se efectuó una enumeración de rutas y directorios web utilizando Gobuster. Los resultados revelaron diversas ubicaciones de interés, entre las que destacaron especialmente los recursos /login y /home, cuya relación funcional justificaba un análisis más pormenorizado de los mecanismos de control de acceso implementados por la aplicación.
+
+<img src="assets/4.png">
+
+La solicitud directa del recurso /home provocó una redirección automática hacia /login, comportamiento compatible con la existencia de un mecanismo de autenticación previo al acceso a determinadas funcionalidades. 
+
+<img src="assets/5.png">
+
+La inspección de esta última ruta permitió identificar una interfaz de autenticación basada en credenciales, junto con un aviso relativo a la aplicación de restricciones sobre la frecuencia de las solicitudes de inicio de sesión. Este elemento sugería la implementación de un mecanismo de limitación de intentos (rate limiting), circunstancia relevante para evaluar la viabilidad de eventuales procedimientos de comprobación sistemática de credenciales y las restricciones operativas asociadas.
+
+<img src="assets/6.png">
+
+Ante la ausencia inicial de identificadores de usuario y credenciales válidas, se realizaron comprobaciones puntuales mediante combinaciones de autenticación predeterminadas, concretamente admin:admin y root:root, sin obtener resultados satisfactorios. La imposibilidad de autenticar dichas combinaciones descartó su validez en las condiciones observadas, sin permitir inferir la inexistencia de otras credenciales débiles, reutilizadas o susceptibles de compromiso mediante vectores alternativos.
+
+<p align="center"><strong><u>Foothold</u></strong></p>
+
+Con el propósito de profundizar en el análisis de los mecanismos de autenticación implementados por la aplicación web, se procedió a interceptar y examinar las solicitudes HTTP asociadas al formulario de inicio de sesión mediante Burp Suite. Esta aproximación permitió estudiar la estructura de los parámetros transmitidos al servidor, así como evaluar el comportamiento de la aplicación frente a entradas deliberadamente manipuladas. Durante la inspección del código fuente de la página se identificó una expresión regular destinada a restringir los caracteres admisibles en el campo correspondiente al identificador de usuario, circunstancia que motivó un análisis específico de los mecanismos de validación y normalización de las entradas.
+
