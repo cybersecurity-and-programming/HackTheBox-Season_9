@@ -807,3 +807,33 @@ Finalmente, se verificó la validez de las credenciales identificadas mediante u
 
 <img src="assets/17.png">
 
+<p align="center"><strong><u>Privilege Escalation on Website</u></strong></p>
+
+Una vez establecido el acceso autenticado a la aplicación web mediante las credenciales asociadas a la cuenta ken.w, se procedió a examinar las funcionalidades disponibles en el panel de administración, con el propósito de identificar recursos accesibles, restricciones de autorización y posibles vectores de ampliación de privilegios. La inspección inicial permitió reconocer diversas secciones destinadas a la gestión de formularios, la consulta de mensajes y la interacción con archivos alojados en el servidor.
+
+Entre ellas destacó especialmente el apartado Forms, que incorporaba una funcionalidad de carga de archivos y constituía, por tanto, una superficie de interés para evaluar los controles de acceso y las restricciones aplicadas al tratamiento de contenido proporcionado por los usuarios.
+
+<img src="assets/18.png">
+
+Las comprobaciones efectuadas permitieron determinar que la identidad ken.w carecía de los permisos necesarios para utilizar dicha funcionalidad. Esta limitación evidenciaba la existencia de una diferenciación de capacidades dentro de la aplicación y motivó la evaluación de posibles mecanismos de elevación de privilegios en su propio contexto de autorización. Paralelamente, se identificó el apartado Downloads, desde el que era posible solicitar la recuperación de archivos almacenados en el servidor, circunstancia que justificó un análisis específico de los parámetros utilizados para seleccionar los recursos descargables.
+
+<img src="assets/19.png">
+
+Con objeto de examinar el comportamiento de esta funcionalidad, se interceptaron mediante Burp Suite las solicitudes HTTP generadas durante la descarga de archivos. El análisis permitió identificar el parámetro fileName, cuyo valor intervenía en la selección del recurso solicitado. La posibilidad de controlar dicho parámetro desde el cliente planteó la hipótesis de una eventual vulnerabilidad de lectura arbitraria de archivos, especialmente si la aplicación utilizaba directamente su contenido para construir rutas de acceso al sistema de archivos sin aplicar mecanismos adecuados de validación, normalización y restricción de directorios.
+
+La caracterización tecnológica realizada durante las fases precedentes había permitido identificar una aplicación desarrollada sobre el ecosistema Microsoft ASP.NET. Considerando esta circunstancia, se orientaron las comprobaciones hacia la posible exposición del archivo Web.config, habitualmente utilizado para almacenar parámetros de configuración de aplicaciones ASP.NET. Las solicitudes efectuadas a través de la funcionalidad de descarga permitieron recuperar satisfactoriamente su contenido, confirmando la existencia de una debilidad de control de acceso a archivos que posibilitaba la divulgación de información interna de la aplicación.
+
+El examen del archivo recuperado proporcionó información relevante sobre la arquitectura tecnológica del servicio, incluidas referencias al entorno de ejecución y a la utilización del patrón arquitectónico Model-View-Controller (MVC). Sin embargo, el hallazgo de mayor trascendencia fue la presencia de material criptográfico correspondiente a la configuración machineKey, junto con parámetros que evidenciaban la utilización de un mecanismo de autenticación basado en formularios, conocido como Forms Authentication.
+
+<img src="assets/20.png">
+
+En determinadas implementaciones de ASP.NET, la configuración machineKey proporciona las claves empleadas en operaciones de validación criptográfica y protección de datos asociados al funcionamiento de la aplicación. En el contexto analizado, su exposición adquiría especial relevancia debido a la utilización de la cookie .ASPXAUTH como mecanismo de persistencia del estado autenticado. La disponibilidad del material criptográfico comprometía las garantías de integridad y autenticidad de los tickets de autenticación protegidos mediante dichas claves, abriendo la posibilidad de manipular su contenido y generar representaciones criptográficamente válidas bajo las condiciones de configuración identificadas.
+
+<img src="assets/21.png">
+
+De forma complementaria, se profundizó en la enumeración de identidades y atributos del directorio aprovechando el acceso previamente obtenido mediante las credenciales de ken.w. Estas comprobaciones permitieron identificar la existencia del usuario web_admin, cuya denominación sugería una posible vinculación con funciones administrativas de la aplicación. Asimismo, la consulta del atributo LDAP department permitió recuperar el valor Web Administrator, aportando un indicio adicional sobre la existencia de una categoría funcional asociada a la administración del entorno web.
+
+Aunque estos elementos no acreditaban por sí solos la pertenencia efectiva a un grupo privilegiado, proporcionaban referencias relevantes para interpretar la estructura de identidades y los posibles criterios de autorización utilizados por la aplicación.
+
+<img src="assets/28.png">
+
