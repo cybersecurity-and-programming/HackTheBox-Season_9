@@ -405,3 +405,113 @@ Ante la ausencia inicial de identificadores de usuario y credenciales válidas, 
 
 Con el propósito de profundizar en el análisis de los mecanismos de autenticación implementados por la aplicación web, se procedió a interceptar y examinar las solicitudes HTTP asociadas al formulario de inicio de sesión mediante Burp Suite. Esta aproximación permitió estudiar la estructura de los parámetros transmitidos al servidor, así como evaluar el comportamiento de la aplicación frente a entradas deliberadamente manipuladas. Durante la inspección del código fuente de la página se identificó una expresión regular destinada a restringir los caracteres admisibles en el campo correspondiente al identificador de usuario, circunstancia que motivó un análisis específico de los mecanismos de validación y normalización de las entradas.
 
+<img src="assets/7.png">
+
+Las primeras comprobaciones, efectuadas mediante cadenas de prueba asociadas a técnicas convencionales de inyección SQL, fueron rechazadas por el mecanismo de validación, que devolvía sistemáticamente el mensaje «Invalid Username». No obstante, el examen de las restricciones impuestas por la expresión regular permitió advertir que el carácter de porcentaje (%) no figuraba entre los elementos explícitamente bloqueados. Esta particularidad planteó la posibilidad de introducir caracteres restringidos mediante representaciones codificadas, aprovechando eventuales discrepancias entre las operaciones de validación y decodificación efectuadas durante el procesamiento de las solicitudes.
+
+A partir de esta observación, se evaluó el comportamiento del formulario frente a entradas sometidas a distintos niveles de codificación URL. Mientras que las representaciones codificadas una única vez continuaban siendo rechazadas, la aplicación admitía determinadas cadenas sometidas a una doble codificación URL, devolviendo el mensaje ordinario asociado a un intento de autenticación fallido. Esta divergencia permitió constatar que el mecanismo de filtrado podía ser eludido bajo determinadas condiciones de codificación, lo que evidenciaba una discrepancia relevante entre la representación de los datos sometida a validación y su posterior interpretación durante el procesamiento de la solicitud.
+
+<img src="assets/8.png">
+
+Aunque las comprobaciones iniciales no proporcionaron evidencias suficientes para acreditar una vulnerabilidad de inyección SQL, el comportamiento identificado justificó ampliar el análisis hacia otras posibles interpretaciones de los caracteres especiales introducidos en el parámetro de usuario. Con este objetivo, se desarrolló un procedimiento automatizado de evaluación diferencial basado en un repertorio de caracteres especiales, cuyas representaciones fueron transformadas mediante un script de Python para aplicar la doble codificación URL necesaria para superar las restricciones previamente identificadas.
+
+```python
+from pathlib import Path
+from urllib.parse import quote
+
+def double_url_encode() -> None:
+    input_path = Path("/usr/share/wordlists/seclists/Fuzzing/special-chars.txt")
+    output_path = Path("special-character.txt")
+
+    if not input_path.exists():
+        print(f"Error: No se encuentra el archivo {input_path}")
+        return
+
+    with(
+        input_path.open("r", encoding='utf-8', errors="ignore") as infile,
+        output_path.open("w", encoding='utf-8', errors="ignore") as outfile,
+    ):
+        for line in infile.read().splitlines():
+            if line:
+                outfile.write(f"{quote(quote(line, safe=''), safe='')}\n")
+
+if __name__ == '__main__':
+    double_url_encode()
+```
+
+Para instrumentar las pruebas, se almacenó una solicitud de autenticación previamente interceptada mediante Burp Suite en el fichero login.req, sustituyendo el valor del parámetro correspondiente al nombre de usuario por el marcador FUZZ. Esta modificación permitió utilizar la solicitud como plantilla para su posterior procesamiento mediante ffuf, automatizando la sustitución del parámetro por los distintos elementos del repertorio y facilitando la comparación sistemática de las respuestas generadas por la aplicación.
+
+<img src="assets/9.png">
+
+La ejecución de las comprobaciones automatizadas volvió a evidenciar la existencia de restricciones sobre la frecuencia de los intentos de autenticación. Pese a esta limitación, el análisis comparativo permitió identificar un subconjunto de caracteres cuyo procesamiento producía respuestas diferenciadas respecto del comportamiento predominante. En particular, los caracteres ~, * y ( presentaron resultados suficientemente singulares como para justificar un examen individualizado de sus efectos sobre la lógica de validación y autenticación.
+
+```text
+┌──(usuario㉿kali)-[~/HTB/Hercules/content]
+└─$ ffuf -request login.req -u https://hercules.htb/login -w special-character.txt -p 2 -t 1
+
+        /'___\  /'___\           /'___\
+       /\ \__/ /\ \__/  __  __  /\ \__/
+       \ \ ,__\\ \ ,__\/\ \/\ \ \ \ ,__\
+        \ \ \_/ \ \ \_/\ \ \_\ \ \ \ \_/
+         \ \_\   \ \_\  \ \____/  \ \_\
+          \/_/    \/_/   \/___/    \/_/
+
+       v2.3.0
+________________________________________________
+
+ :: Method           : POST
+ :: URL              : https://hercules.htb/login
+ :: Wordlist         : FUZZ: /home/usuario/HTB/Hercules/content/special-character.txt
+ :: Header           : Sec-Fetch-Dest: document
+ :: Header           : Sec-Fetch-Mode: navigate
+ :: Header           : Te: trailers
+ :: Header           : Host: hercules.htb
+ :: Header           : Referer: https://hercules.htb/Login
+ :: Header           : Accept-Language: es-ES,es;q=0.9,en-US;q=0.8,en;q=0.7
+ :: Header           : Upgrade-Insecure-Requests: 1
+ :: Header           : Sec-Fetch-Site: same-origin
+ :: Header           : Priority: u=0, i
+ :: Header           : Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+ :: Header           : Origin: https://hercules.htb
+ :: Header           : Sec-Fetch-User: ?1
+ :: Header           : Cookie: __RequestVerificationToken=tRGr88SPeoah_JZgvv4fi5kMjDVFbL-0yHtiKUj29LAMUU5XdcTjPUGvhxqC19SFTmB9OE1yxE95txxKRAHDKcede7RM0SzVJ0q11m_RmgU1
+ :: Header           : User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0
+ :: Header           : Accept-Encoding: gzip, deflate, br
+ :: Header           : Content-Type: application/x-www-form-urlencoded
+ :: Data             : __RequestVerificationToken=KuUupmVwnIVQatpFzZ3PN5YVxNy8OfC8QbDjFtYB9weC9-C0PjGk8amj7u6I7cdlhwbsrEeF9bmuAynW6tXM0kNq5jjcje0YIwz0HKb9HbY1&Username=FUZZ&Password=admin&RememberMe=false
+ :: Follow redirects : false
+ :: Calibration      : false
+ :: Timeout          : 10
+ :: Threads          : 1
+ :: Delay            : 2.00 seconds
+ :: Matcher          : Response status: 200-299,301,302,307,401,403,405,500
+________________________________________________
+
+~                       [Status: 200, Size: 3350, Words: 932, Lines: 55, Duration: 52ms]
+%2521                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 130ms]
+%2540                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 66ms]
+%2523                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 63ms]
+%2524                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 65ms]
+%2525                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 63ms]
+%255E                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 62ms]
+%2526                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 61ms]
+%252A                   [Status: 200, Size: 3310, Words: 931, Lines: 55, Duration: 66ms]
+%2528                   [Status: 200, Size: 3213, Words: 927, Lines: 54, Duration: 67ms]
+%252F                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 67ms]
+%253F                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 63ms]
+%253B                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 62ms]
+%253A                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 112ms]
+%2527                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 68ms]
+%2522                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 65ms]
+%253C                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 67ms]
+%253E                   [Status: 200, Size: 3311, Words: 931, Lines: 55, Duration: 92ms]
+:: Progress: [32/32] :: Job [1/1] :: 0 req/sec :: Duration: [0:01:06] :: Errors: 0 ::
+```
+
+El carácter de virgulilla (~) provocaba el rechazo de la entrada mediante el mensaje «Invalid Username», lo que indicaba que continuaba siendo reconocido como un elemento no admisible por el mecanismo de filtrado. Por el contrario, la introducción del asterisco (*) desencadenaba una respuesta distinta de la notificación convencional «Invalid login attempt», observada durante los intentos de autenticación fallidos. Esta alteración sugería que el carácter estaba siendo admitido y procesado de forma diferenciada por alguno de los componentes responsables de evaluar la solicitud.
+
+Por su parte, la introducción del paréntesis de apertura ocasionaba un comportamiento igualmente anómalo, caracterizado por la ausencia de un mensaje explícito de error o rechazo. Esta respuesta silenciosa contrastaba tanto con el tratamiento de los caracteres bloqueados como con el flujo ordinario de autenticación, lo que apuntaba a una posible alteración del procesamiento interno de la entrada.
+
+<img src="assets/10.png">
+
+La correlación de estas observaciones permitió formular una hipótesis de especial relevancia: la posible existencia de una vulnerabilidad de inyección LDAP en el mecanismo de autenticación. Esta hipótesis encontraba sustento en la significación sintáctica de los caracteres identificados dentro de las expresiones de filtrado LDAP, particularmente el asterisco, utilizado como carácter comodín en determinadas condiciones de búsqueda, y el paréntesis de apertura, empleado en la delimitación estructural de los filtros. La generación de respuestas divergentes ante su introducción resultaba compatible con una eventual incorporación insuficientemente neutralizada de datos controlados por el usuario a expresiones de consulta LDAP.
