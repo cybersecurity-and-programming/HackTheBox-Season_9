@@ -784,3 +784,26 @@ if __name__ == '__main__':
     except KeyboardInterrupt as e:
         print("[+] Saliendo ...")
 ```
+
+Entre los atributos examinados destacó department, cuyo contenido parecía reflejar categorías funcionales o roles organizativos asociados a los usuarios de la aplicación. Aunque la información recuperada no permitía establecer por sí sola una correspondencia inequívoca con los privilegios efectivos de las cuentas en Active Directory, aportaba elementos adicionales para comprender la clasificación de identidades y su posible relación con las funcionalidades expuestas por el entorno web.
+
+<img src="assets/13.png">
+
+La inspección de otros atributos reveló un hallazgo de mayor trascendencia desde la perspectiva de la seguridad de las credenciales. En particular, se identificó información con apariencia de contraseña almacenada en un campo descriptivo de un objeto del directorio. Esta circunstancia evidenciaba una potencial exposición de información sensible a través de atributos concebidos para almacenar contenido administrativo o descriptivo, cuya utilización como repositorios informales de secretos constituye una práctica incompatible con los principios de protección y segregación de credenciales.
+
+<img src="assets/14.png">
+
+Como parte de la preparación del entorno de análisis, se configuró el fichero /etc/krb5.conf para establecer los parámetros necesarios de interacción con la infraestructura Kerberos del dominio.
+
+Esta adecuación permitió disponer de un contexto de autenticación coherente con la configuración identificada durante la enumeración inicial y facilitó la realización de comprobaciones posteriores mediante herramientas compatibles con los servicios de autenticación de Active Directory.
+
+<img src="assets/15.png">
+
+Seguidamente, se utilizó NetExec para contrastar la credencial recuperada frente al conjunto de identificadores previamente enumerados. La comprobación permitió establecer una correspondencia válida con la cuenta ken.w, confirmando que la información expuesta en el atributo descriptivo constituía una credencial funcional asociada a una identidad del dominio. 
+
+<img src="assets/16.png">
+
+Finalmente, se verificó la validez de las credenciales identificadas mediante una autenticación directa contra el formulario de acceso de la aplicación web. El resultado fue satisfactorio y permitió establecer una sesión autenticada bajo la identidad ken.w, materializando así el impacto práctico de la exposición de información sensible identificada durante la enumeración LDAP.
+
+<img src="assets/17.png">
+
