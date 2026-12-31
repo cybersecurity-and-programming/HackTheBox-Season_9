@@ -1215,3 +1215,44 @@ Una vez obtenido un ticket Kerberos válido para auditor, la investigación se o
 
 <img src="assets/50.png">
 
+<p align="center"><strong><u>Lateral Movement</u></strong></p>
+
+Tras la obtención de acceso autenticado mediante la identidad auditor, se procedió a efectuar una nueva recopilación de información sobre las relaciones de autorización existentes en Active Directory. Esta actividad tuvo como finalidad reevaluar la superficie de privilegios accesible desde el nuevo contexto de seguridad e identificar posibles trayectorias adicionales de compromiso que permitieran ampliar el control sobre la infraestructura, particularmente sobre los sistemas y las identidades vinculados al controlador de dominio.
+
+<img src="assets/52.png">
+
+Para ello, se realizó una nueva enumeración mediante RustHound, incorporando posteriormente los resultados al repositorio de análisis y registrando la identidad auditor como comprometida. Con objeto de evitar que las consultas priorizaran relaciones de acceso remoto previamente aprovechadas, se excluyeron de los criterios de búsqueda las conexiones representadas mediante CanPSRemote, orientando la exploración hacia delegaciones administrativas y relaciones de control todavía no examinadas.
+
+<img src="assets/53.png">
+
+El análisis permitió identificar una nueva trayectoria de interés, fundamentada en la pertenencia de auditor al grupo Forest Management. Según las relaciones recopiladas, dicho grupo disponía de derechos GenericAll sobre la unidad organizativa Forest Migration, dentro de la cual se encontraba el objeto de usuario IIS_Administrator. Esta configuración resultaba especialmente significativa, puesto que concedía a un grupo funcional capacidades de control de amplio alcance sobre un contenedor del directorio que albergaba identidades potencialmente sensibles.
+
+De forma complementaria, la representación gráfica permitió identificar una relación AllowedToAct asociada a la cuenta de equipo IIS_Webserver$ y al controlador de dominio. Este hallazgo sugería la existencia de una configuración de delegación restringida basada en recursos (Resource-Based Constrained Delegation, RBCD), cuya relevancia debía evaluarse atendiendo a los permisos efectivos y a las condiciones de autenticación aplicables. Aunque dicha relación no constituía el objeto inmediato de las comprobaciones, se incorporó al conjunto de evidencias relevantes para el análisis posterior de las relaciones de confianza entre sistemas.
+
+La identificación de derechos GenericAll sobre Forest Migration motivó una evaluación específica de las posibilidades de control sobre los objetos subordinados a dicha unidad organizativa. En Active Directory, las autorizaciones concedidas sobre un contenedor pueden permitir la modificación de su descriptor de seguridad y la definición de entradas de control de acceso susceptibles de propagarse hacia los objetos descendientes. Esta circunstancia constituye el fundamento de una técnica conocida como Descendant Object Takeover (DOT), mediante la cual una delegación excesivamente permisiva sobre una unidad organizativa puede extender capacidades de control hacia identidades y recursos contenidos en ella.
+
+Con el propósito de comprobar el alcance efectivo de esta configuración, se utilizó bloodyAD para introducir una delegación de control total asociada al contexto de seguridad comprometido, aprovechando las capacidades administrativas previamente identificadas sobre Forest Migration. La modificación perseguía evaluar si las autorizaciones establecidas sobre el contenedor podían propagarse hacia sus objetos subordinados y proporcionar capacidades adicionales de modificación sobre las identidades comprendidas en su ámbito jerárquico.
+
+<img src="assets/54.png">
+
+Una vez incorporada la nueva autorización, se examinó la posibilidad de ejercer derechos GenericAll sobre la cuenta IIS_Administrator. La disponibilidad efectiva de dicho nivel de control habría permitido evaluar modificaciones sobre atributos sensibles del objeto, incluidos aquellos relacionados con mecanismos alternativos de autenticación. En particular, se consideró la utilización de Shadow Credentials, técnica previamente validada durante la investigación, como alternativa a la modificación directa de la contraseña de la cuenta.
+
+<img src="assets/55.png">
+
+Sin embargo, las comprobaciones efectuadas sobre IIS_Administrator fueron rechazadas mediante un error de insuficiencia de permisos. Este resultado evidenciaba que las capacidades de control establecidas sobre el contenedor no se estaban materializando sobre la identidad objetivo en las condiciones esperadas, circunstancia que justificó una evaluación diferencial para determinar si la restricción afectaba al mecanismo de delegación en su conjunto o exclusivamente al objeto examinado.
+
+<img src="assets/56.png">
+
+Con esta finalidad, se seleccionó una segunda identidad perteneciente a la misma unidad organizativa, identificada como james.s, sobre la que se reprodujeron las comprobaciones de modificación. A diferencia del comportamiento observado con IIS_Administrator, las operaciones realizadas sobre esta cuenta concluyeron satisfactoriamente, confirmando que la delegación introducida sobre Forest Migration podía proporcionar capacidades efectivas de control sobre determinados objetos descendientes. 
+
+<img src="assets/57.png">
+
+La divergencia entre ambos resultados permitió descartar, en las condiciones examinadas, un fallo generalizado del mecanismo de propagación de permisos y orientar el análisis hacia las particularidades del descriptor de seguridad de IIS_Administrator. La inspección de las propiedades de esta identidad mediante BloodHound reveló que el atributo adminCount presentaba el valor 1, circunstancia compatible con la aplicación actual o histórica de mecanismos especiales de protección destinados a determinadas cuentas privilegiadas de Active Directory.
+
+<img src="assets/58.png">
+
+Este hallazgo permitió formular una explicación técnica coherente con el comportamiento observado. Active Directory incorpora un mecanismo de protección de cuentas y grupos administrativos basado en el objeto AdminSDHolder, cuyo descriptor de seguridad sirve como referencia para preservar las autorizaciones de determinados principales privilegiados. Cuando una identidad se encuentra sometida a esta protección, su descriptor de seguridad puede mantenerse desvinculado de la herencia ordinaria procedente de los contenedores superiores, impidiendo que determinadas delegaciones administrativas establecidas sobre unidades organizativas afecten a sus permisos efectivos.
+
+En este contexto, la ausencia de propagación de los derechos introducidos sobre Forest Migration hacia IIS_Administrator resultaba compatible con la existencia de restricciones de herencia asociadas a dicho mecanismo de protección. La diferencia observada respecto de james.s reforzaba esta interpretación, puesto que evidenciaba que las autorizaciones del contenedor podían aplicarse satisfactoriamente a otros objetos de la misma unidad organizativa.
+
+No obstante, el valor adminCount=1 debía interpretarse como un indicador de especial relevancia y no como una demostración aislada de que la protección continuase activa. La confirmación definitiva requeriría examinar las propiedades de herencia del descriptor de seguridad de IIS_Administrator, así como su pertenencia efectiva a grupos administrativos protegidos.
