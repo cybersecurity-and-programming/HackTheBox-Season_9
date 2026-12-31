@@ -1139,15 +1139,15 @@ La exploración de las trayectorias disponibles permitió identificar dos identi
 
 La identificación de ashley.b resultó particularmente significativa por su correspondencia con una identidad previamente localizada durante la inspección del recurso compartido Department, donde se había identificado un acceso directo que referenciaba un script de PowerShell alojado en su directorio personal y vinculado documentalmente con operaciones de restablecimiento de contraseñas. Esta convergencia de evidencias permitió establecer una relación de interés entre la estructura de permisos del dominio y los procedimientos administrativos internos descubiertos durante la enumeración de recursos compartidos.
 
+<img src="assets/40.png">
+
 <p align="center"><strong><u>Enumerate ACLs</u></strong></p>
 
 Con el propósito de profundizar en las relaciones de autorización identificadas durante el análisis mediante BloodHound, se procedió a realizar una inspección individualizada de los descriptores de seguridad asociados a determinados objetos de Active Directory. Aunque la representación gráfica proporcionada por dicha plataforma había permitido reconocer posibles trayectorias de control entre identidades y grupos, resultaba necesario examinar con mayor granularidad las entradas de control de acceso responsables de dichas relaciones, especialmente aquellas derivadas de mecanismos de delegación administrativa e inherencia de permisos dentro de la jerarquía del directorio.
 
-<img src="assets/40.png">
+<img src="assets/41.png">
 
 Para ello, se recurrió a PowerView, utilizando las credenciales correspondientes a la identidad natalie.a para establecer un contexto de consulta autenticado. Esta herramienta permitió acceder a información detallada sobre las listas de control de acceso discrecional (Discretionary Access Control Lists, DACL) asociadas a los objetos del dominio, facilitando la identificación de los principales de seguridad autorizados, los derechos concedidos y las condiciones de aplicación de cada entrada.
-
-<img src="assets/41.png">
 
 El análisis inicial se centró en la cuenta auditor, previamente identificada como una identidad de interés durante la exploración de las relaciones de autorización del dominio. Mediante la función Get-ObjectAcl se recuperaron las entradas de control de acceso asociadas a su objeto de directorio, permitiendo examinar los permisos asignados a los distintos principales de seguridad. Entre las relaciones identificadas destacó la presencia del grupo HERCULES\Recruitment Managers, cuya intervención en el modelo de autorización de una identidad perteneciente al departamento de seguridad justificaba una investigación específica sobre el alcance de sus capacidades delegadas.
 
@@ -1177,5 +1177,40 @@ La relevancia potencial de esta capacidad residía en las consecuencias que una 
 
 La correlación de los permisos identificados permitió establecer una hipótesis de investigación centrada en la posible interacción entre las capacidades de modificación nominal, las autorizaciones sobre objetos subordinados y los mecanismos de herencia de permisos. En particular, resultaba pertinente determinar si las delegaciones concedidas a Recruitment Managers permitían efectuar operaciones de reorganización sobre identidades del departamento de seguridad y, en caso afirmativo, evaluar cómo una eventual modificación de su ubicación podría repercutir sobre los derechos efectivos aplicables a dichos objetos.
 
+<p align="center"><strong><u>WinRM Access</u></strong></p>
+
+La identificación de permisos delegados sobre las unidades organizativas del dominio permitió formular una hipótesis de escalada de privilegios fundamentada en la interacción entre las capacidades de reubicación de objetos y los mecanismos de herencia de las listas de control de acceso de Active Directory. La materialización de esta posibilidad requería identificar un contenedor de destino en el que existieran autorizaciones previamente establecidas sobre los objetos subordinados, de manera que una eventual modificación de su ubicación jerárquica pudiera alterar las capacidades de control ejercidas sobre ellos.
+
+En este contexto, la unidad organizativa Web Department adquirió especial relevancia. Las comprobaciones efectuadas previamente mediante BloodHound habían permitido determinar que la identidad natalie.a pertenecía al grupo Web Support, el cual disponía de derechos GenericWrite sobre determinados objetos de usuario ubicados en dicho contenedor. Esta configuración introducía una relación de interés entre las delegaciones administrativas del departamento web y las capacidades de reorganización de objetos identificadas durante el análisis de las ACL.
+
+Con objeto de evaluar la viabilidad de esta hipótesis, se examinó el descriptor de seguridad de la unidad organizativa Web Department, prestando especial atención a las autorizaciones concedidas al grupo Recruitment Managers. Los resultados permitieron identificar derechos equivalentes a los observados previamente sobre Security Department, incluidos permisos relacionados con la modificación nominal y la administración de objetos subordinados. Esta correspondencia proporcionaba evidencias adicionales sobre la existencia de delegaciones administrativas compatibles con determinadas operaciones de reubicación entre ambos contenedores, aunque su ejecución efectiva continuaba condicionada por las autorizaciones aplicables a los objetos y a las unidades organizativas involucradas.
+
 <img src="assets/45.png">
 
+La siguiente fase del análisis se centró en determinar si alguna de las identidades accesibles desde el contexto de seguridad de natalie.a permitía alcanzar las capacidades delegadas al grupo Recruitment Managers. La revisión de las relaciones previamente recopiladas mediante BloodHound permitió recuperar un hallazgo significativo: el grupo Web Support disponía de permisos GenericWrite sobre el objeto de usuario bob.w, cuya pertenencia a Recruitment Managers había sido identificada durante la enumeración inicial.
+
+Esta relación constituía un punto de convergencia entre dos ámbitos de autorización diferenciados. Por una parte, la identidad natalie.a heredaba determinadas capacidades de modificación sobre bob.w mediante su pertenencia a Web Support. Por otra, la cuenta bob.w pertenecía a un grupo con autorizaciones delegadas sobre las unidades organizativas previamente examinadas. En consecuencia, la posibilidad de comprometer el contexto de autenticación de esta última identidad representaba una vía potencial para acceder a capacidades administrativas que no se encontraban directamente disponibles para la cuenta inicialmente controlada.
+
+El análisis de los permisos sobre bob.w permitió evaluar la viabilidad de una técnica de abuso de credenciales alternativas conocida como Shadow Credentials, fundamentada en la manipulación de información criptográfica asociada a la autenticación de identidades en Active Directory. Bajo determinadas condiciones de configuración y autorización, este mecanismo permite incorporar material de autenticación basado en claves públicas a un objeto de usuario y utilizarlo posteriormente para acreditar el control de dicha identidad mediante Kerberos.
+
+<img src="assets/46.png">
+
+Las comprobaciones realizadas permitieron materializar este escenario sobre la cuenta bob.w. La autenticación mediante el certificado asociado al material criptográfico incorporado proporcionó un ticket Kerberos válido para dicha identidad y permitió recuperar adicionalmente su hash NT. Este resultado confirmó que las capacidades de modificación disponibles sobre el objeto habían podido traducirse en el compromiso efectivo de su contexto de autenticación, ampliando el alcance de las operaciones disponibles más allá de los privilegios originalmente asociados a natalie.a.
+
+<img src="assets/47.png">
+
+Una vez obtenido el material de autenticación correspondiente a bob.w, se incorporó el ticket Kerberos al contexto operativo utilizado durante la evaluación y se estableció una nueva sesión de consulta mediante PowerView. La utilización de esta identidad permitió disponer de las autorizaciones derivadas de su pertenencia al grupo Recruitment Managers, habilitando la evaluación práctica de las operaciones de reorganización de objetos previamente identificadas en los descriptores de seguridad del dominio.
+
+A partir de este nuevo contexto de autorización, se procedió a trasladar el objeto correspondiente a la cuenta auditor desde la unidad organizativa Security Department hacia Web Department. La operación permitió modificar su ubicación dentro de la jerarquía del directorio, situándolo bajo un contenedor en el que existían delegaciones de escritura asociadas al grupo Web Support.
+
+<img src="assets/48.png">
+
+La reubicación resultaba especialmente significativa por sus implicaciones sobre el modelo de autorización heredado. Al modificar el contenedor del que dependía el objeto auditor, se alteraba el contexto jerárquico utilizado para determinar las entradas de control de acceso heredables que podían resultar aplicables. En las condiciones observadas, esta modificación permitió situar la identidad dentro del ámbito de control de los permisos GenericWrite asociados al grupo Web Support, del que formaba parte natalie.a.
+
+La secuencia evidenció una trayectoria de escalada de privilegios sustentada en relaciones de autorización indirectas. El control inicial sobre natalie.a proporcionó capacidades de modificación sobre bob.w; el compromiso de esta última identidad permitió acceder a las delegaciones administrativas de Recruitment Managers; y la utilización de dichas autorizaciones posibilitó reubicar auditor dentro de un contenedor sometido a permisos de escritura previamente accesibles. Finalmente, el aprovechamiento de estos permisos permitió comprometer el mecanismo de autenticación de la identidad reubicada.
+
+
+
+Una vez obtenido un ticket Kerberos válido para auditor, la investigación se orientó hacia la evaluación de sus capacidades de acceso remoto. Durante la enumeración inicial se había identificado la exposición de Windows Remote Management mediante el puerto TCP/5986, asociado al transporte HTTPS. En consecuencia, se consideró la utilización de Evil-WinRM, herramienta compatible con la administración remota mediante WinRM, contemplando la necesidad de establecer una conexión autenticada mediante Kerberos sobre un canal protegido mediante TLS.
+
+<img src="assets/50.png">
