@@ -1256,3 +1256,40 @@ Este hallazgo permitió formular una explicación técnica coherente con el comp
 En este contexto, la ausencia de propagación de los derechos introducidos sobre Forest Migration hacia IIS_Administrator resultaba compatible con la existencia de restricciones de herencia asociadas a dicho mecanismo de protección. La diferencia observada respecto de james.s reforzaba esta interpretación, puesto que evidenciaba que las autorizaciones del contenedor podían aplicarse satisfactoriamente a otros objetos de la misma unidad organizativa.
 
 No obstante, el valor adminCount=1 debía interpretarse como un indicador de especial relevancia y no como una demostración aislada de que la protección continuase activa. La confirmación definitiva requeriría examinar las propiedades de herencia del descriptor de seguridad de IIS_Administrator, así como su pertenencia efectiva a grupos administrativos protegidos.
+
+<p align="center"><strong><u>Enumerate ADCS</u></strong></p>
+
+Ante las restricciones identificadas durante la evaluación de las delegaciones administrativas sobre los objetos protegidos del directorio, se consideró pertinente ampliar el alcance de la investigación hacia otros componentes de la infraestructura susceptibles de introducir relaciones de confianza o mecanismos alternativos de autenticación. En este contexto, se identificó la presencia de Active Directory Certificate Services (AD CS), cuya integración con los servicios de dominio justificaba un análisis específico de las políticas de emisión de certificados, las plantillas disponibles y las autorizaciones delegadas a los distintos principales de seguridad.
+
+Con este propósito, se recurrió a certipy-ad, herramienta especializada en la enumeración de configuraciones de AD CS y en la identificación de condiciones de seguridad potencialmente permisivas. Su utilización permitió orientar las comprobaciones hacia la caracterización de las plantillas de certificados publicadas y de los mecanismos de inscripción habilitados por la autoridad de certificación.
+
+Los resultados de la enumeración no identificaron plantillas que satisficieran los criterios de vulnerabilidad evaluados por la herramienta. Sin embargo, el examen de la configuración de la autoridad de certificación permitió localizar una delegación de especial interés relacionada con el grupo Smartcard Operators y sus capacidades de inscripción de certificados en representación de terceros.
+
+<img src="assets/59.png">
+
+<p align="center"><strong><u>Compromising Smartcard Operators</u></strong></p>
+
+La correlación de las autorizaciones identificadas durante la enumeración de Active Directory Certificate Services permitió reconocer una configuración compatible con el escenario de escalada de privilegios denominado ESC3, fundamentado en el aprovechamiento de certificados de agente de inscripción para solicitar credenciales digitales en representación de terceros. En particular, la pertenencia al grupo Smartcard Operators confería capacidades de inscripción sobre la plantilla EnrollmentAgent, mientras que las delegaciones adicionales observadas permitían intervenir en solicitudes de certificados destinadas a identidades comprendidas en el ámbito de Domain Employees.
+
+La concurrencia de estas autorizaciones constituía una superficie de especial sensibilidad, puesto que podía facilitar la obtención de certificados asociados a identidades distintas de la solicitante, siempre que se satisficieran las condiciones de emisión, las restricciones de los agentes de inscripción y las políticas de autenticación aplicables.
+
+La relevancia de este hallazgo motivó una nueva evaluación de las relaciones de autorización previamente recopiladas mediante BloodHound, orientada a identificar posibles trayectorias de acceso hacia el grupo Smartcard Operators. El análisis permitió reconocer una relación de control adicional que involucraba nuevamente a la unidad organizativa Forest Migration, cuya configuración de seguridad había sido examinada durante las fases precedentes. En esta ocasión, la trayectoria identificada conducía hacia la cuenta fernando.r, cuya posición dentro de la estructura de pertenencias del dominio la convertía en una identidad de interés para la progresión del análisis.
+
+<img src="assets/60.png">
+
+La identificación de esta cuenta adquirió especial relevancia al considerar las restricciones encontradas anteriormente sobre IIS_Administrator. Mientras que esta última identidad presentaba el atributo adminCount establecido en 1, circunstancia compatible con la aplicación actual o histórica de mecanismos especiales de protección administrativa, la inspección de fernando.r no reveló dicha condición. Esta diferencia justificaba examinar si su descriptor de seguridad admitía la propagación de las autorizaciones heredables establecidas sobre el contenedor organizativo superior.
+
+Con este propósito, se reprodujo la modificación de las autorizaciones sobre Forest Migration, aprovechando los derechos GenericAll derivados de la pertenencia de auditor al grupo Forest Management. La operación permitió restablecer una delegación de control total susceptible de propagarse hacia los objetos descendientes que mantuvieran habilitada la herencia de permisos, proporcionando un contexto adecuado para comprobar las capacidades efectivas de modificación sobre fernando.r.
+
+<img src="assets/61.png">
+
+Durante las comprobaciones posteriores se identificó una restricción adicional relacionada con el estado administrativo de la cuenta. La identidad fernando.r se encontraba deshabilitada, circunstancia que impedía utilizarla directamente para establecer un contexto ordinario de autenticación. Esta condición resultaba coherente con el estado observado en los objetos examinados dentro de la unidad organizativa.
+
+<img src="assets/62.png">
+
+Una vez constatada la disponibilidad de los permisos necesarios sobre el objeto, se procedió a modificar su estado administrativo para habilitar la autenticación. Esta actuación permitió superar la restricción asociada a la deshabilitación de la cuenta y continuar con la evaluación del mecanismo de credenciales alternativas previamente utilizado durante la investigación.
+
+Las comprobaciones posteriores mediante autenticación basada en certificados concluyeron satisfactoriamente, permitiendo obtener un Ticket Granting Ticket (TGT) de Kerberos correspondiente a fernando.r, junto con el hash NT asociado a dicha identidad. La obtención de ambos elementos confirmó que las capacidades de modificación alcanzadas mediante la delegación heredada habían permitido comprometer efectivamente el contexto de autenticación de la cuenta, trascendiendo la mera posibilidad de alterar atributos administrativos del objeto.
+
+<img src="assets/63.png">
+
