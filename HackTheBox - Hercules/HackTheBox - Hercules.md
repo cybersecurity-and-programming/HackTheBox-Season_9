@@ -1075,3 +1075,41 @@ Started: Sat Dec 26 23:53:43 2026
 Stopped: Sat Dec 26 23:53:52 2026
 ```
 
+<p align="center"><strong><u>Shell as Auditor</u></strong></p>
+
+Tras la obtención de credenciales válidas correspondientes a la identidad natalie.a, se procedió a ampliar el reconocimiento de la infraestructura interna con el propósito de determinar el alcance de los recursos accesibles mediante dicha cuenta, caracterizar sus permisos efectivos y localizar posibles relaciones de confianza o delegaciones administrativas susceptibles de adquirir relevancia durante las fases posteriores de la evaluación.
+
+Las comprobaciones iniciales permitieron establecer que la infraestructura de dominio presentaba restricciones sobre la utilización de NTLM, circunstancia que condicionaba los mecanismos de autenticación disponibles para interactuar con los servicios corporativos. En consecuencia, las operaciones posteriores se orientaron hacia el empleo de Kerberos, utilizando las opciones de autenticación correspondientes en aquellas herramientas que ofrecían compatibilidad con dicho protocolo, como el modificador -k. 
+
+La validación inicial de las credenciales se efectuó mediante NetExec, estableciendo una conexión autenticada contra el servicio Server Message Block (SMB). La respuesta obtenida confirmó la validez de la identidad utilizada y permitió enumerar los recursos compartidos accesibles, junto con los permisos asociados a cada uno de ellos. El análisis reveló que la mayoría de los recursos identificados únicamente concedían capacidades de lectura, mientras que el recurso denominado Reports presentaba adicionalmente permisos de escritura.
+
+<img src="assets/31.png">
+
+Esta particularidad adquiría relevancia desde la perspectiva de la seguridad, dado que la posibilidad de modificar contenido en un recurso compartido puede introducir superficies de interacción adicionales cuando los archivos almacenados son posteriormente consumidos por otros usuarios, servicios o procesos automatizados.
+
+Con objeto de profundizar en la inspección de los recursos identificados, se preparó un contexto de autenticación Kerberos mediante kinit, obteniendo un ticket inicial de autenticación y almacenándolo en la caché de credenciales correspondiente. Esta operación permitió disponer de material de autenticación reutilizable por clientes compatibles con Kerberos, facilitando la exploración interactiva de los recursos SMB sin necesidad de proporcionar reiteradamente las credenciales de la cuenta.
+
+<img src="assets/32.png">
+
+La revisión sistemática de los recursos compartidos no permitió identificar inicialmente información de especial relevancia en la mayoría de las ubicaciones accesibles. Sin embargo, el recurso Department proporcionó una perspectiva significativa sobre la distribución funcional de la organización, al presentar una estructura de directorios articulada en torno a distintas áreas departamentales. Esta disposición resultaba coherente con la organización lógica previamente observada en Active Directory, aunque la correspondencia exacta entre las carpetas compartidas y las unidades organizativas del dominio requeriría una verificación adicional mediante la consulta de los objetos del directorio.
+
+<img src="assets/33.png">
+
+El examen individualizado de las ubicaciones departamentales reveló que la mayoría carecían de contenido. La excepción se encontraba en el directorio correspondiente al departamento de tecnologías de la información, identificado como IT, donde se localizaron dos archivos de interés: una comunicación de correo electrónico y un acceso directo de Windows. Ambos elementos fueron recuperados para su análisis, considerando su posible vinculación con procedimientos internos de administración y soporte técnico.
+
+<img src="assets/34.png">
+
+La inspección preliminar del archivo de acceso directo mediante la utilidad strings permitió identificar referencias a la ejecución de un script de PowerShell alojado en el directorio personal de la cuenta ashley.b. Esta observación sugería la existencia de un procedimiento administrativo centralizado o compartido, cuya ejecución dependía de un recurso ubicado en el espacio de archivos asociado a dicha identidad. 
+
+<img src="assets/35.png">
+
+El contenido de la comunicación de correo electrónico permitió contextualizar funcionalmente el acceso directo identificado. Según la información recuperada, el script estaba destinado a facilitar al equipo de soporte informático, denominado IT Support, la ejecución de operaciones de restablecimiento de contraseñas de usuarios. Este hallazgo adquiría especial relevancia debido a la naturaleza sensible de dichas operaciones, que requieren capacidades de administración sobre identidades y pueden encontrarse sujetas a mecanismos de delegación de permisos dentro de Active Directory.
+
+La correlación entre ambos archivos permitió identificar una posible relación operativa entre la cuenta ashley.b, el equipo IT Support y un procedimiento de administración de credenciales. No obstante, la mera existencia del acceso directo y de la documentación asociada no acreditaba que la cuenta propietaria del script dispusiera de privilegios delegados, ni que su contenido pudiera ser modificado o ejecutado por cualquier usuario con acceso al recurso compartido.
+
+En el contexto de la identidad natalie.a, las comprobaciones realizadas evidenciaron que el acceso al recurso Department se encontraba limitado a operaciones de lectura. Esta restricción impedía modificar directamente los archivos examinados mediante los permisos disponibles en dicho recurso, por lo que no se identificó en esta fase una vía inmediata de aprovechamiento basada en la alteración de su contenido.
+
+Pese a ello, la información obtenida permitió incorporar a la investigación un nuevo elemento de interés: la existencia de un procedimiento de restablecimiento de contraseñas vinculado al equipo de soporte informático y referenciado desde un recurso compartido accesible a otras identidades del dominio. La identificación de este mecanismo proporcionaba una referencia concreta para posteriores comprobaciones sobre delegaciones administrativas, permisos de acceso a scripts y relaciones de autorización entre cuentas, especialmente si durante la investigación se obtuviera acceso a una identidad perteneciente al equipo responsable de dichas operaciones.
+
+<img src="assets/36.png">
+
