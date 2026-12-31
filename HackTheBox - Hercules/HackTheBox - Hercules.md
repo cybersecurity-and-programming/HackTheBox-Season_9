@@ -1113,3 +1113,29 @@ Pese a ello, la información obtenida permitió incorporar a la investigación u
 
 <img src="assets/36.png">
 
+<p align="center"><strong><u>BloodHound Enumeration</u></strong></p>
+
+Una vez obtenidas credenciales válidas correspondientes a la identidad de dominio natalie.a, se procedió a profundizar en el análisis de la estructura de autorización de Active Directory, con el propósito de identificar relaciones de pertenencia, delegaciones administrativas y posibles trayectorias de escalada de privilegios derivadas de configuraciones permisivas sobre los objetos del directorio. Para ello, se efectuó una recopilación de información mediante RustHound-ce, orientada a reconstruir las relaciones existentes entre usuarios, grupos, equipos y permisos de acceso, así como a determinar la posición relativa de la identidad comprometida dentro del modelo de seguridad del dominio.
+
+<img src="assets/37.png">
+
+Tras incorporar los datos recopilados a la plataforma de análisis, se identificó la cuenta natalie.a como una identidad bajo control del equipo auditor, permitiendo evaluar las relaciones de autorización alcanzables desde dicho contexto de seguridad. El examen inicial de sus pertenencias reveló su inclusión en el grupo Web Support, además de los grupos Domain Employees y Domain Users. Esta información permitió establecer una primera aproximación a las capacidades potencialmente heredadas por la cuenta mediante sus relaciones de pertenencia, especialmente aquellas derivadas de grupos funcionales con permisos delegados sobre determinados segmentos de la infraestructura.
+
+<img src="assets/38.png">
+
+El análisis de las relaciones de control asociadas al grupo Web Support permitió identificar la existencia de permisos GenericWrite sobre diversos objetos de usuario ubicados en la unidad organizativa Web Department. Este hallazgo adquiría especial relevancia desde la perspectiva de la seguridad de Active Directory, puesto que dicho derecho puede conferir capacidades de modificación sobre determinados atributos de los objetos afectados, dependiendo de la configuración efectiva de sus descriptores de seguridad y de las restricciones aplicables.
+
+La presencia de estas delegaciones evidenciaba que las capacidades asociadas al grupo Web Support trascendían la mera pertenencia organizativa y alcanzaban operaciones de modificación sobre identidades del directorio. En consecuencia, la relación identificada constituía una posible superficie de escalada de privilegios mediante el aprovechamiento de permisos de escritura delegados, cuya viabilidad requería examinar los atributos modificables y las relaciones de autorización de cada objeto afectado.
+
+Entre las identidades comprendidas en este ámbito de control destacó especialmente bob.w, cuya pertenencia al grupo Recruitment Managers introducía una relación adicional de interés. La concurrencia de permisos de modificación sobre dicha cuenta y su vinculación con un grupo funcional diferenciado justificaba profundizar en el análisis de sus privilegios efectivos, así como en las posibles relaciones de autorización que pudieran derivarse de su contexto de pertenencia.
+
+<img src="assets/39.png">
+
+Antes de emprender una revisión individualizada de las listas de control de acceso (Access Control Lists, ACL) y de las entradas de control de acceso (Access Control Entries, ACE) asociadas a los objetos identificados, se amplió el análisis mediante las capacidades de representación de trayectorias de BloodHound. El objetivo consistía en localizar posibles relaciones de control que condujeran hacia identidades o sistemas con capacidades de administración remota, priorizando aquellas rutas cuya materialización pudiera proporcionar un contexto de acceso más privilegiado dentro de la infraestructura.
+
+En este contexto, se examinó especialmente la presencia de relaciones CanPSRemote, utilizadas por BloodHound para representar determinadas capacidades de establecimiento de sesiones remotas mediante PowerShell. Estas relaciones resultaban pertinentes debido a la exposición previamente identificada del servicio Windows Remote Management (WinRM), aunque su presencia en el grafo no constituía, por sí misma, una garantía de conectividad ni de autorización efectiva sobre el servicio.
+
+La exploración de las trayectorias disponibles permitió identificar dos identidades de especial interés, auditor y ashley.b, vinculadas a relaciones de autorización que involucraban grupos funcionales de soporte técnico, identificados bajo denominaciones asociadas a Helpdesk. Sin embargo, las rutas representadas dependían de pertenencias o relaciones de control que todavía no se encontraban al alcance de la identidad comprometida, por lo que no constituían vías inmediatamente materializables de acceso remoto.
+
+La identificación de ashley.b resultó particularmente significativa por su correspondencia con una identidad previamente localizada durante la inspección del recurso compartido Department, donde se había identificado un acceso directo que referenciaba un script de PowerShell alojado en su directorio personal y vinculado documentalmente con operaciones de restablecimiento de contraseñas. Esta convergencia de evidencias permitió establecer una relación de interés entre la estructura de permisos del dominio y los procedimientos administrativos internos descubiertos durante la enumeración de recursos compartidos.
+
