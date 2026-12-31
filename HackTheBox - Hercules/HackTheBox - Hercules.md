@@ -1209,8 +1209,9 @@ La reubicación resultaba especialmente significativa por sus implicaciones sobr
 
 La secuencia evidenció una trayectoria de escalada de privilegios sustentada en relaciones de autorización indirectas. El control inicial sobre natalie.a proporcionó capacidades de modificación sobre bob.w; el compromiso de esta última identidad permitió acceder a las delegaciones administrativas de Recruitment Managers; y la utilización de dichas autorizaciones posibilitó reubicar auditor dentro de un contenedor sometido a permisos de escritura previamente accesibles. Finalmente, el aprovechamiento de estos permisos permitió comprometer el mecanismo de autenticación de la identidad reubicada.
 
-
+<img src="assets/51.png">
 
 Una vez obtenido un ticket Kerberos válido para auditor, la investigación se orientó hacia la evaluación de sus capacidades de acceso remoto. Durante la enumeración inicial se había identificado la exposición de Windows Remote Management mediante el puerto TCP/5986, asociado al transporte HTTPS. En consecuencia, se consideró la utilización de Evil-WinRM, herramienta compatible con la administración remota mediante WinRM, contemplando la necesidad de establecer una conexión autenticada mediante Kerberos sobre un canal protegido mediante TLS.
 
 <img src="assets/50.png">
+
