@@ -1367,4 +1367,39 @@ Esta circunstancia adquiría especial interés al considerar las restricciones p
 
 <img src="assets/76.png">
 
+<p align="center"><strong><u>Compromising IIS Administrator</u></strong></p>
+
+El análisis del procedimiento automatizado Password Cleanup permitió identificar una interacción de especial trascendencia entre las delegaciones administrativas existentes en Active Directory y los mecanismos destinados a preservar la integridad de los descriptores de seguridad de las identidades protegidas. La lógica implementada por el script condicionaba determinadas operaciones de mantenimiento a la presencia de autorizaciones específicas concedidas al grupo IT Support, circunstancia que introducía una dependencia directa entre el estado de las listas de control de acceso del directorio y la modificación de propiedades sensibles de los objetos examinados.
+
+Esta dependencia adquiría particular relevancia al considerar las capacidades previamente obtenidas mediante la identidad auditor, cuya pertenencia al grupo Forest Management proporcionaba derechos GenericAll sobre la unidad organizativa Forest Migration. Dichas autorizaciones conferían capacidad de modificación sobre la lista de control de acceso discrecional del contenedor, permitiendo alterar las delegaciones administrativas aplicables a su ámbito jerárquico.
+
+La correlación de ambos hallazgos permitió identificar una debilidad en el modelo de confianza del procedimiento de mantenimiento. El script utilizaba como criterio de actuación la existencia de determinadas autorizaciones sobre los objetos del directorio, mientras que el contexto de seguridad comprometido disponía de capacidades suficientes para modificar las delegaciones que intervenían en dicha evaluación. En consecuencia, una alteración de los permisos concedidos a IT Support podía influir sobre el conjunto de objetos considerados elegibles para las operaciones automatizadas de limpieza.
+
+Las comprobaciones efectuadas permitieron constatar que la configuración de autorizaciones sobre Forest Migration podía satisfacer las condiciones examinadas por el procedimiento de mantenimiento. En particular, la delegación de derechos GenericAll al grupo IT Support introducía una relación de control relevante sobre los objetos subordinados al contenedor, susceptible de ser interpretada por la lógica del script como una condición habilitante para la ejecución de las operaciones administrativas previstas.
+
+<img src="assets/77.png">
+
+Una vez establecida esta configuración, se recurrió al contexto de acceso remoto previamente obtenido mediante la identidad ashley.b para ejecutar la tarea programada Password Cleanup, sin depender de su siguiente activación ordinaria. Esta actuación permitió evaluar directamente el comportamiento del procedimiento frente a las autorizaciones presentes en el directorio y determinar sus efectos sobre los objetos comprendidos en el ámbito de análisis.
+
+<img src="assets/78.png">
+
+La ejecución del procedimiento produjo modificaciones sobre las propiedades de seguridad de los objetos que satisfacían las condiciones establecidas por el script. Entre las identidades afectadas se encontraba IIS_Administrator, cuyo atributo adminCount fue eliminado como parte de las operaciones de mantenimiento. Este resultado adquiría especial relevancia debido a que dicha cuenta había presentado anteriormente restricciones incompatibles con la propagación de las autorizaciones heredables establecidas sobre Forest Migration.
+
+Con objeto de determinar si las restricciones previamente observadas habían dejado de impedir la aplicación de las delegaciones administrativas, se retomó el contexto de seguridad de auditor y se restablecieron las autorizaciones GenericAll asociadas a dicha identidad sobre Forest Migration. Esta operación permitió evaluar nuevamente la propagación de permisos hacia los objetos subordinados, especialmente sobre aquellos que anteriormente habían presentado comportamientos diferenciados debido a sus propiedades de protección. 
+
+<img src="assets/79.png">
+
+Las comprobaciones posteriores sobre IIS_Administrator proporcionaron un resultado sustancialmente distinto del obtenido durante la primera evaluación. En esta ocasión, las capacidades de modificación disponibles permitieron intervenir satisfactoriamente sobre los atributos relacionados con las credenciales alternativas de la cuenta, posibilitando la incorporación de material criptográfico asociado al mecanismo conocido como Shadow Credentials.
+
+<img src="assets/80.png">
+
+El éxito de esta operación constituyó una evidencia significativa de que las restricciones de autorización que anteriormente impedían modificar el objeto habían dejado de obstaculizar el procedimiento examinado. La diferencia entre ambos resultados permitió establecer una relación causal técnicamente consistente entre las modificaciones introducidas por la tarea de mantenimiento, la aplicabilidad posterior de las autorizaciones delegadas y la adquisición de capacidades efectivas de modificación sobre IIS_Administrator.
+
+Durante la evaluación del nuevo contexto de autenticación se constató, asimismo, que la cuenta permanecía administrativamente deshabilitada. Esta condición constituía una restricción independiente de los permisos sobre su descriptor de seguridad, por lo que fue necesario modificar su estado antes de comprobar la validez del material criptográfico incorporado. La operación se efectuó desde el contexto de seguridad de auditor, aprovechando las capacidades de administración disponibles sobre el objeto.
+
+Una vez habilitada la identidad, se procedió a verificar el funcionamiento del mecanismo de autenticación mediante certificados. La solicitud correspondiente concluyó satisfactoriamente, permitiendo obtener un Ticket Granting Ticket (TGT) de Kerberos asociado a IIS_Administrator. Este resultado confirmó que la cadena de modificaciones había permitido trascender las restricciones inicialmente identificadas y alcanzar un contexto de autenticación válido para una identidad cuyo compromiso había resultado inviable durante las comprobaciones anteriores.
+
+La secuencia descrita evidenció una debilidad de especial trascendencia en la interacción entre los mecanismos de delegación administrativa y los procedimientos automatizados de mantenimiento del directorio. El control sobre las autorizaciones de una unidad organizativa permitió influir en las condiciones evaluadas por una tarea administrativa, cuyo funcionamiento modificó posteriormente propiedades de seguridad de una identidad sensible. La alteración resultante posibilitó ejercer derechos de modificación previamente ineficaces y culminó con la obtención de material de autenticación válido para la cuenta afectada.
+
+<img src="assets/81.png">
 
