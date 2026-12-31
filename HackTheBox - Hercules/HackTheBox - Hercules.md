@@ -1293,3 +1293,42 @@ Las comprobaciones posteriores mediante autenticación basada en certificados co
 
 <img src="assets/63.png">
 
+<p align="center"><strong><u>ESC3</u></strong></p>
+
+Una vez obtenido un contexto de autenticación Kerberos válido correspondiente a la identidad fernando.r, se procedió a evaluar la viabilidad del mecanismo de inscripción delegada de certificados identificado durante la enumeración de Active Directory Certificate Services. La pertenencia de dicha cuenta al ámbito de autorización asociado a Smartcard Operators permitía examinar las capacidades de emisión de certificados mediante la plantilla EnrollmentAgent, cuya configuración había sido previamente relacionada con un posible escenario de escalada de privilegios ESC3.
+
+<img src="assets/64.png">
+
+Con el propósito de seleccionar una identidad cuya suplantación proporcionase capacidades adicionales de acceso a la infraestructura, se amplió la enumeración de los integrantes del grupo Domain Employees, conjunto sobre el que las delegaciones identificadas permitían efectuar determinadas solicitudes de certificados en representación de terceros. El análisis reveló un número considerable de identidades, entre las que destacó especialmente ashley.b, cuya relevancia había quedado establecida durante las fases anteriores de reconocimiento. 
+
+<img src="assets/65.png">
+
+La selección de esta cuenta respondió a la convergencia de evidencias previamente recopiladas. Por una parte, la enumeración de recursos compartidos mediante SMB había permitido identificar un acceso directo que referenciaba un script de PowerShell alojado en su directorio personal y vinculado documentalmente con procedimientos de restablecimiento de contraseñas.
+
+Por otra, el análisis de relaciones de autorización mediante BloodHound había identificado una relación CanPSRemote asociada a dicha identidad, circunstancia compatible con la existencia de capacidades de administración remota mediante PowerShell. La combinación de ambos hallazgos convertía a ashley.b en un objetivo de especial interés para profundizar en los procedimientos administrativos internos y en las delegaciones de seguridad del dominio.
+
+La evaluación del escenario ESC3 se inició mediante la solicitud de un certificado de agente de inscripción asociado a fernando.r, aprovechando las autorizaciones previamente identificadas sobre la plantilla EnrollmentAgent. La emisión satisfactoria del certificado permitió disponer de material criptográfico destinado a acreditar capacidades de inscripción delegada ante la autoridad de certificación, proporcionando el elemento necesario para evaluar solicitudes posteriores realizadas en representación de otras identidades.
+
+<img src="assets/66.png">
+
+A continuación, se examinó la compatibilidad de las plantillas publicadas con el mecanismo de inscripción en nombre de terceros. En este contexto, adquirió especial relevancia la plantilla predeterminada User, cuya configuración correspondía a una plantilla de esquema versión 1, identificada mediante el atributo msPKI-Template-Schema-Version. Esta característica resultaba pertinente debido a las diferencias existentes entre los requisitos de autorización y las políticas de firma aplicables a las distintas generaciones de plantillas de certificados.
+
+La configuración observada permitió seleccionar User como plantilla destinataria para evaluar una solicitud de certificado asociada a ashley.b, utilizando el certificado de agente de inscripción previamente emitido para fernando.r como elemento de autorización. La operación perseguía comprobar si la autoridad de certificación aceptaba una solicitud delegada capaz de producir material criptográfico válido para la autenticación de la identidad seleccionada.
+
+Las primeras comprobaciones no concluyeron satisfactoriamente, debido a la aparición de un error relacionado con el mecanismo de comunicación RPC utilizado durante la solicitud. Esta incidencia motivó una revisión de la documentación técnica y de las incidencias registradas en el repositorio de desarrollo de Certipy, donde se identificó una modificación destinada a resolver problemas de compatibilidad en determinados escenarios de inscripción delegada sometidos a restricciones específicas.
+
+<img src="assets/67.png">
+
+El análisis de dicha modificación permitió identificar la utilización de Distributed Component Object Model (DCOM) como alternativa de comunicación para determinadas solicitudes de inscripción. Tras adaptar el entorno de evaluación a la implementación correspondiente y utilizar el modificador -dcom, la operación concluyó satisfactoriamente, permitiendo obtener un certificado emitido para la identidad ashley.b.
+
+<img src="assets/68.png">
+
+La emisión del certificado constituyó una evidencia concluyente de que las autorizaciones de inscripción delegada podían materializarse en la obtención de credenciales digitales correspondientes a una identidad distinta de la solicitante. En consecuencia, el escenario inicialmente identificado como compatible con ESC3 quedó validado en las condiciones específicas de configuración observadas, demostrando que el control de una cuenta autorizada como agente de inscripción permitía comprometer el mecanismo de autenticación de otra identidad comprendida en el ámbito de delegación.
+
+El certificado recuperado se encontraba encapsulado en un contenedor PKCS#12, con extensión .pfx, que incorporaba el material criptográfico necesario para su utilización. Con objeto de adecuarlo a los requisitos de autenticación del cliente de administración remota, se empleó OpenSSL para extraer el certificado y su correspondiente clave privada, obteniendo representaciones independientes compatibles con el procedimiento de conexión previsto.
+
+<img src="assets/69.png">
+
+Una vez preparados ambos componentes, se efectuó una comprobación de acceso mediante Windows Remote Management (WinRM), utilizando el certificado emitido para ashley.b como material de autenticación. La conexión se estableció satisfactoriamente, permitiendo obtener una sesión remota bajo dicha identidad y corroborando que el certificado recuperado no constituía únicamente un artefacto criptográfico válido, sino una credencial funcional aceptada por la infraestructura.
+
+<img src="assets/70.png">
