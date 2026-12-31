@@ -1332,3 +1332,39 @@ El certificado recuperado se encontraba encapsulado en un contenedor PKCS#12, co
 Una vez preparados ambos componentes, se efectuó una comprobación de acceso mediante Windows Remote Management (WinRM), utilizando el certificado emitido para ashley.b como material de autenticación. La conexión se estableció satisfactoriamente, permitiendo obtener una sesión remota bajo dicha identidad y corroborando que el certificado recuperado no constituía únicamente un artefacto criptográfico válido, sino una credencial funcional aceptada por la infraestructura.
 
 <img src="assets/70.png">
+
+El establecimiento de esta sesión permitió retomar el análisis de los procedimientos administrativos internos identificados durante la enumeración inicial de recursos compartidos. La inspección del escritorio de ashley.b reveló referencias al mecanismo de mantenimiento de contraseñas previamente localizado en el recurso departamental de tecnologías de la información. En particular, se identificó una tarea programada denominada Password Cleanup, cuya denominación y referencias asociadas sugerían su vinculación con operaciones automatizadas de mantenimiento sobre objetos del directorio.
+
+<img src="assets/71.png">
+
+La investigación se amplió mediante el examen de la correspondencia almacenada en el directorio Mail, donde se recuperó una conversación relacionada con incidencias experimentadas durante los procedimientos de restablecimiento de contraseñas. En dicha comunicación, ashley.b trasladaba a los administradores del dominio las dificultades encontradas por el equipo de soporte al intentar restablecer la contraseña de la cuenta will.s, perteneciente al departamento de ingeniería, pese a disponer aparentemente de las autorizaciones administrativas necesarias para realizar dicha operación.
+
+<img src="assets/72.png">
+
+La naturaleza de esta incidencia presentaba una correspondencia significativa con las restricciones observadas anteriormente durante la evaluación de IIS_Administrator.
+
+<img src="assets/73.png">
+
+En ambos escenarios, determinadas capacidades administrativas aparentemente disponibles no podían ejercerse satisfactoriamente sobre objetos concretos del directorio, circunstancia compatible con la existencia de restricciones de herencia asociadas a mecanismos especiales de protección de identidades.
+
+<img src="assets/74.png">
+
+Con objeto de profundizar en el funcionamiento del procedimiento de mantenimiento, se continuó la inspección del perfil de usuario hasta identificar un directorio no convencional, ubicado en C:\Users\ashley.b\Scripts.
+
+<img src="assets/75.png">
+
+La revisión permitió localizar el código fuente utilizado por la tarea programada Password Cleanup, proporcionando acceso a la lógica responsable de las operaciones automatizadas de mantenimiento. El análisis estático del script reveló un comportamiento de especial relevancia: el procedimiento recorría los objetos de Active Directory subordinados al contenedor OU=DCHERCULES,DC=HERCULES,DC=HTB y evaluaba las autorizaciones asociadas al grupo IT Support sobre cada uno de ellos.
+
+En particular, la lógica examinada contemplaba la identificación de objetos sobre los que dicho grupo dispusiera de derechos ExtendedRight o GenericAll. Cuando se satisfacían las condiciones establecidas, el procedimiento invocaba una función denominada CleanArtifacts, encargada de modificar determinados elementos del estado de protección del objeto.
+
+El examen de esta función permitió determinar que las operaciones ejecutadas incluían la eliminación del valor asociado al atributo adminCount y la rehabilitación de la herencia de permisos desde el contenedor organizativo superior. Esta combinación resultaba especialmente significativa, puesto que podía restablecer la aplicabilidad de autorizaciones heredadas sobre identidades cuyo descriptor de seguridad hubiera mantenido previamente restringida dicha propagación.
+
+La relevancia del hallazgo trascendía el propósito administrativo aparente del procedimiento. Aunque la tarea parecía concebida para corregir situaciones en las que determinadas cuentas conservaban restricciones de seguridad incompatibles con las delegaciones funcionales del equipo de soporte, su implementación introducía una interacción potencialmente peligrosa entre los permisos delegados y los mecanismos de protección de objetos sensibles.
+
+En particular, la posibilidad de que un procedimiento automatizado modificase el estado de herencia de una identidad en función de las autorizaciones detectadas para IT Support planteaba un escenario en el que determinadas alteraciones de los permisos del directorio podrían desencadenar modificaciones adicionales sobre los descriptores de seguridad de los objetos afectados.
+
+Esta circunstancia adquiría especial interés al considerar las restricciones previamente observadas sobre IIS_Administrator. La imposibilidad de materializar las autorizaciones heredables introducidas sobre Forest Migration había sido relacionada con las propiedades de protección de dicha identidad. El descubrimiento de un procedimiento capaz de modificar el atributo adminCount y rehabilitar la herencia de permisos proporcionaba, por tanto, una explicación funcional de cómo determinadas restricciones administrativas podían ser alteradas mediante procesos internos de mantenimiento.
+
+<img src="assets/76.png">
+
+
