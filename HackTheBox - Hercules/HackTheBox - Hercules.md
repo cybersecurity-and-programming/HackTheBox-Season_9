@@ -1139,3 +1139,43 @@ La exploración de las trayectorias disponibles permitió identificar dos identi
 
 La identificación de ashley.b resultó particularmente significativa por su correspondencia con una identidad previamente localizada durante la inspección del recurso compartido Department, donde se había identificado un acceso directo que referenciaba un script de PowerShell alojado en su directorio personal y vinculado documentalmente con operaciones de restablecimiento de contraseñas. Esta convergencia de evidencias permitió establecer una relación de interés entre la estructura de permisos del dominio y los procedimientos administrativos internos descubiertos durante la enumeración de recursos compartidos.
 
+<p align="center"><strong><u>Enumerate ACLs</u></strong></p>
+
+Con el propósito de profundizar en las relaciones de autorización identificadas durante el análisis mediante BloodHound, se procedió a realizar una inspección individualizada de los descriptores de seguridad asociados a determinados objetos de Active Directory. Aunque la representación gráfica proporcionada por dicha plataforma había permitido reconocer posibles trayectorias de control entre identidades y grupos, resultaba necesario examinar con mayor granularidad las entradas de control de acceso responsables de dichas relaciones, especialmente aquellas derivadas de mecanismos de delegación administrativa e inherencia de permisos dentro de la jerarquía del directorio.
+
+<img src="assets/40.png">
+
+Para ello, se recurrió a PowerView, utilizando las credenciales correspondientes a la identidad natalie.a para establecer un contexto de consulta autenticado. Esta herramienta permitió acceder a información detallada sobre las listas de control de acceso discrecional (Discretionary Access Control Lists, DACL) asociadas a los objetos del dominio, facilitando la identificación de los principales de seguridad autorizados, los derechos concedidos y las condiciones de aplicación de cada entrada.
+
+<img src="assets/41.png">
+
+El análisis inicial se centró en la cuenta auditor, previamente identificada como una identidad de interés durante la exploración de las relaciones de autorización del dominio. Mediante la función Get-ObjectAcl se recuperaron las entradas de control de acceso asociadas a su objeto de directorio, permitiendo examinar los permisos asignados a los distintos principales de seguridad. Entre las relaciones identificadas destacó la presencia del grupo HERCULES\Recruitment Managers, cuya intervención en el modelo de autorización de una identidad perteneciente al departamento de seguridad justificaba una investigación específica sobre el alcance de sus capacidades delegadas.
+
+<img src="assets/42.png">
+
+Con objeto de aislar las autorizaciones correspondientes a dicho grupo, se filtraron los resultados de la enumeración para examinar exclusivamente las entradas vinculadas a Recruitment Managers. Esta operación permitió identificar una entrada de control de acceso de tipo ACCESS_ALLOWED_OBJECT_ACE en el descriptor de seguridad del objeto CN=Auditor,OU=Security Department,OU=DCHERCULES,DC=hercules,DC=htb, mediante la cual se concedía el derecho WriteProperty al grupo analizado.
+
+La naturaleza de esta entrada resultaba especialmente relevante, puesto que el derecho WriteProperty no implica necesariamente una capacidad indiscriminada de modificación sobre todos los atributos del objeto. En las entradas de control de acceso específicas de objeto, su alcance puede encontrarse delimitado mediante identificadores globalmente únicos (Globally Unique Identifiers, GUID), que permiten restringir la autorización a determinados atributos o conjuntos de propiedades del esquema de Active Directory.
+
+El examen de los identificadores asociados al campo ObjectAceType permitió relacionar las autorizaciones observadas con los atributos WriteRDN y Common-Name, vinculados a la modificación de componentes de la denominación relativa de los objetos del directorio. Esta circunstancia sugería que el grupo Recruitment Managers disponía de capacidades de modificación sobre determinados elementos de identificación nominal de la cuenta auditor, cuya relevancia debía interpretarse conjuntamente con los permisos establecidos sobre su contenedor organizativo.
+
+Adicionalmente, las entradas examinadas presentaban los indicadores INHERITED_ACE y CONTAINER_INHERIT_ACE, cuya concurrencia aportaba información significativa sobre el origen y la propagación de las autorizaciones. El primero señalaba que la entrada había sido incorporada al descriptor de seguridad mediante un mecanismo de herencia, mientras que el segundo identificaba una configuración de propagación hacia objetos contenedores descendientes. Esta combinación permitía inferir que los permisos observados no habían sido necesariamente asignados de forma explícita sobre la identidad auditor, sino que procedían de una delegación establecida en un nivel superior de la jerarquía del directorio.
+
+<img src="assets/43.png">
+
+Con el propósito de determinar el origen de dicha delegación y evaluar su alcance efectivo, se amplió la inspección hacia la unidad organizativa Security Department, contenedor en el que se encontraba ubicado el objeto analizado. La revisión de su descriptor de seguridad permitió identificar autorizaciones concedidas al grupo Recruitment Managers que comprendían derechos de modificación asociados a WriteRDN y WriteCN, así como capacidades DeleteChild y CreateChild sobre el propio contenedor organizativo.
+
+La identificación de estos derechos evidenciaba una delegación administrativa cuyo alcance trascendía la modificación de atributos nominales individuales. Mientras que las autorizaciones WriteRDN y WriteCN estaban relacionadas con determinadas operaciones de modificación de nombres, los derechos DeleteChild y CreateChild intervenían en el control de las operaciones de eliminación y creación de objetos subordinados dentro de una unidad organizativa. Su concurrencia constituía, por tanto, un indicio relevante de posibles capacidades de reorganización de objetos dentro de la estructura lógica del dominio.
+
+<img src="assets/44.png">
+
+Esta configuración adquiría especial interés por sus posibles implicaciones sobre las operaciones de traslado de objetos entre unidades organizativas. En Active Directory, la reubicación de un objeto dentro del mismo dominio puede modificar su posición jerárquica sin alterar necesariamente su identificador de seguridad (Security Identifier, SID), preservando así su identidad de seguridad mientras cambia el contenedor del que depende.
+
+No obstante, la viabilidad de estas operaciones se encuentra condicionada por la combinación efectiva de permisos sobre el objeto afectado y los contenedores de origen y destino, así como por las restricciones de protección y autorización aplicables. En consecuencia, los derechos identificados sobre Security Department no permitían concluir, de manera aislada, que el grupo Recruitment Managers pudiera trasladar indiscriminadamente sus objetos hacia cualquier otra unidad organizativa del dominio.
+
+La relevancia potencial de esta capacidad residía en las consecuencias que una modificación de la ubicación jerárquica podría introducir sobre el modelo de autorización. Los objetos de Active Directory pueden recibir entradas de control de acceso heredadas de sus contenedores superiores, de modo que su traslado a una unidad organizativa diferente puede modificar el conjunto de autorizaciones heredadas que les resultan aplicables. Este comportamiento introduce un escenario de especial sensibilidad cuando existen delegaciones administrativas heterogéneas entre departamentos, puesto que un cambio de ubicación podría alterar las capacidades de control ejercidas por determinados grupos sobre una misma identidad.
+
+La correlación de los permisos identificados permitió establecer una hipótesis de investigación centrada en la posible interacción entre las capacidades de modificación nominal, las autorizaciones sobre objetos subordinados y los mecanismos de herencia de permisos. En particular, resultaba pertinente determinar si las delegaciones concedidas a Recruitment Managers permitían efectuar operaciones de reorganización sobre identidades del departamento de seguridad y, en caso afirmativo, evaluar cómo una eventual modificación de su ubicación podría repercutir sobre los derechos efectivos aplicables a dichos objetos.
+
+<img src="assets/45.png">
+
