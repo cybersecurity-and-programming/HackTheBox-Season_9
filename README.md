@@ -13,6 +13,6 @@ Qué encontrarás aquí
 
 | Máquina | Fecha de Release | Nivel | Estado / Writeup |
 | :--- | :---: | :---: | :---: |
-| Facts | 30/Octubre/2026 | 🟢 Easy | [Ver Writeup](<./Hack The Box - Facts/Facts.md>) |
+| Facts | 30/Octubre/2026 | 🟢 Easy | [Ver Writeup](<../Hack The Box - Facts/Facts.md>) |
 | NombreMaquina2 | DD/MM/AAAA | Medium | [Ver Writeup](./NombreMaquina2/README.md) |
 
