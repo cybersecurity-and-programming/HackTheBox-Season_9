@@ -13,6 +13,5 @@ Qué encontrarás aquí
 
 | Máquina | Fecha de Release | Nivel | Estado / Writeup |
 | :--- | :---: | :---: | :---: |
-| Facts | 30/Octubre/2026 | 🟢 Easy | [Ver Writeup](<./Hack The Box - Facts/Hack The Box - Facts.md>) |
-| Hercules | 18/Octubre/2026 | Medium | [Ver Writeup](./NombreMaquina2/README.md) |
+| Hercules | 18/Octubre/2025 | 🟣 Insane | [Ver Writeup](<./Hack The Box - Facts/Hack The Box - Facts.md>) |
 
