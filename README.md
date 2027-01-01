@@ -13,5 +13,5 @@ Qué encontrarás aquí
 
 | Máquina | Fecha de Release | Nivel | Estado / Writeup |
 | :--- | :---: | :---: | :---: |
-| Hercules | 18/Octubre/2025 | 🟣 Insane | [Ver Writeup](<./Hack The Box - Hercules/Hack The Box - Hercules.md>) |
+| Hercules | 18/Octubre/2025 | 🟣 Insane | [Ver Writeup](<./Hack The Box - Hercules/HackTheBox - Hercules.md>) |
 
