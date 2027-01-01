@@ -489,12 +489,14 @@ La  autenticación se completó satisfactoriamente, permitiendo establecer una  
 identidad   trivia.   Este   resultado   confirmó   que   el   material   criptográfico   almacenado   en   el   bucket   internal
 conservaba validez operativa como mecanismo de autenticación en el sistema examinado.
 
-Privilege Escalation
+<p align="center"><strong><u>Privilege Escalation</u></strong></p>
 
 Una vez establecido el acceso interactivo al sistema mediante el servicio SSH bajo la identidad trivia, se procedió
 a examinar las atribuciones administrativas delegadas a dicha cuenta, con el propósito de identificar posibles
 mecanismos de escalada de privilegios derivados de configuraciones permisivas o de la ejecución de componentes
 con capacidades superiores a las del usuario autenticado.
+
+<img src="assets/22.png">
 
 La enumeración de los privilegios definidos en la política de sudo reveló que la identidad trivia estaba autorizada
 para ejecutar el binario /usr/bin/facter con los privilegios del superusuario root, sin necesidad de proporcionar una
@@ -508,6 +510,8 @@ información estructurada sobre diversos atributos del entorno de ejecución, en
 características del hardware y la configuración de red. Adicionalmente, incorpora un mecanismo de extensibilidad
 mediante hechos personalizados (custom facts), que pueden implementarse utilizando código Ruby y cargarse
 dinámicamente durante la ejecución de la herramienta.
+
+<img src="assets/23.png">
 
 Esta capacidad introducía una implicación de seguridad determinante: si un usuario sin privilegios administrativos
 podía controlar la procedencia de los archivos Ruby cargados por una instancia de facter ejecutada como root, el
@@ -527,11 +531,15 @@ restablecer el entorno de ejecución y limitar la propagación de variables proc
 que FACTERLIB no figuraba entre las variables expresamente autorizadas para su conservación, este mecanismo
 no permitía trasladar la configuración deseada al proceso ejecutado con privilegios administrativos.
 
+<img src="assets/24.png">
+
 La imposibilidad de utilizar dicha variable no eliminaba, no obstante, la capacidad de controlar las rutas de carga
 de   componentes   externos.   La   segunda   alternativa   identificada   prescindía   de   las   variables   de   entorno   y
 aprovechaba el argumento de línea de comandos --custom-dir, cuya finalidad consiste en especificar un directorio
 desde el que Facter debe cargar hechos personalizados. La disponibilidad de esta opción se corroboró mediante la
 consulta de la ayuda integrada del propio ejecutable.
+
+<img src="assets/25.png">
 
 La relevancia de este comportamiento radicaba en que las restricciones aplicadas al entorno mediante env_reset
 no impedían necesariamente proporcionar argumentos al binario autorizado. Por tanto, mientras la política de sudo
@@ -566,7 +574,9 @@ ejecución arbitraria de código privilegiado, permitiendo superar la separació
 y el superusuario del sistema.
 
 La   obtención  de  una  sesión  con  privilegios  de  root  representó  la  culminación  de  la   cadena   de  compromiso
-identificada durante la evaluación, que había progresado desde la explotación de una deficiencia de autorización
+identificada durante la evaluación, que había progresado desde la explotación de una deficiencia de autorización.
+
+<img src="assets/26.png">
 en Camaleon CMS hasta el acceso a credenciales de almacenamiento, la recuperación de material criptográfico
 SSH y, finalmente, el compromiso del contexto de ejecución de máxima autoridad del sistema operativo.
 
