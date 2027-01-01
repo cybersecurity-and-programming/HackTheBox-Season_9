@@ -1009,7 +1009,7 @@ OpenCL API (OpenCL 3.0 PoCL 7.1+debian  Linux, None+Asserts, RELOC, SPIR-V, LLVM
 
 OpenCL API (OpenCL 3.0 LINUX) - Platform #2 [Intel(R) Corporation]
 ==================================================================
-* Device #02: Intel(R) Core(TM) i7-14700F, 4846/9757 MB (2439 MB allocatable), 4MCU
+
 
 Hash-mode was not specified with -m. Attempting to auto-detect hash mode.
 The following mode was auto-detected as the only one matching your input hash:
