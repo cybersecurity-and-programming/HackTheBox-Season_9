@@ -1,3 +1,7 @@
+<p align="center">
+<img src="assets/inicio.png" width="1000">
+</p>
+
 La presente evaluación de seguridad ofensiva permitió identificar y explotar una concatenación de deficiencias en
 los   mecanismos   de   autorización,   la   gestión   de   información   sensible   y   la   delegación   de   privilegios   de   la
 infraestructura examinada, cuya explotación sucesiva posibilitó el compromiso integral del sistema y la obtención
@@ -30,7 +34,7 @@ adecuadamente los secretos de autenticación y revisar las políticas de ejecuci
 reducir las posibilidades de  propagación de un compromiso inicial hacia componentes de mayor  sensibilidad
 dentro de la infraestructura.
 
-Enumeración
+<p align="center"><strong><u>Enumeration</u></strong></p>
 
 La fase inicial de reconocimiento de la infraestructura se orientó a verificar la accesibilidad del sistema objetivo y
 caracterizar su superficie de exposición mediante la identificación de los servicios de red disponibles. Para ello, se
@@ -43,6 +47,8 @@ proporcionando una primera aproximación a su accesibilidad desde el entorno de 
 la ausencia de  respuestas ICMP no constituye, por  sí  misma, una  evidencia concluyente de indisponibilidad,
 puesto que este tráfico puede encontrarse restringido mediante políticas de filtrado o mecanismos de protección
 perimetral.
+
+<img src="assets/0.png">
 
 Posteriormente, se procedió a realizar una exploración exhaustiva de los puertos TCP mediante Nmap, utilizando
 la siguiente configuración:
@@ -99,6 +105,114 @@ caracterización amplia de la superficie de exposición TCP del sistema, integra
 identificación de servicios, el reconocimiento de versiones y la ejecución de comprobaciones adicionales mediante
 NSE. Los resultados de esta fase constituyeron la base técnica para orientar las posteriores actividades de análisis
 de la aplicación web y de los servicios complementarios identificados.
+
+```text
+# Nmap 7.991 scan initiated Thu Dec 31 17:53:34 2026 as: /usr/lib/nmap/nmap -p- -sS -sCV --min-rate 5000 -vvv -n -Pn -oN nmap/scanner_facts 10.129.244.96
+Nmap scan report for 10.129.244.96
+Host is up, received user-set (0.048s latency).
+Scanned at 2026-12-31 17:53:34 CET for 44s
+Not shown: 65532 closed tcp ports (reset)
+PORT      STATE SERVICE REASON         VERSION
+22/tcp    open  ssh     syn-ack ttl 63 OpenSSH 9.9p1 Ubuntu 3ubuntu3.2 (Ubuntu Linux; protocol 2.0)
+| ssh-hostkey: 
+|   256 4d:d7:b2:8c:d4:df:57:9c:a4:2f:df:c6:e3:01:29:89 (ECDSA)
+| ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNYjzL0v+zbXt5Zvuhd63ZMVGK/8TRBsYpIitcmtFPexgvOxbFiv6VCm9ZzRBGKf0uoNaj69WYzveCNEWxdQUww=
+|   256 a3:ad:6b:2f:4a:bf:6f:48:ac:81:b9:45:3f:de:fb:87 (ED25519)
+|_ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPCNb2NXAGnDBofpLTCGLMyF/N6Xe5LIri/onyTBifIK
+80/tcp    open  http    syn-ack ttl 63 nginx 1.26.3 (Ubuntu)
+| http-methods: 
+|_  Supported Methods: GET HEAD POST OPTIONS
+|_http-title: Did not follow redirect to http://facts.htb/
+|_http-server-header: nginx/1.26.3 (Ubuntu)
+54321/tcp open  http    syn-ack ttl 62 Golang net/http server
+| http-methods: 
+|_  Supported Methods: GET OPTIONS
+| fingerprint-strings: 
+|   FourOhFourRequest: 
+|     HTTP/1.0 400 Bad Request
+|     Accept-Ranges: bytes
+|     Content-Length: 303
+|     Content-Type: application/xml
+|     Server: MinIO
+|     Strict-Transport-Security: max-age=31536000; includeSubDomains
+|     Vary: Origin
+|     X-Amz-Id-2: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8
+|     X-Amz-Request-Id: 18F664E86FA1A548
+|     X-Content-Type-Options: nosniff
+|     X-Xss-Protection: 1; mode=block
+|     Date: Thu, 31 Dec 2026 16:54:10 GMT
+|     <?xml version="1.0" encoding="UTF-8"?>
+|     <Error><Code>InvalidRequest</Code><Message>Invalid Request (invalid argument)</Message><Resource>/nice ports,/Trinity.txt.bak</Resource><RequestId>18F664E86FA1A548</RequestId><HostId>dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8</HostId></Error>
+|   GenericLines, Help, RTSPRequest, SSLSessionReq: 
+|     HTTP/1.1 400 Bad Request
+|     Content-Type: text/plain; charset=utf-8
+|     Connection: close
+|     Request
+|   GetRequest: 
+|     HTTP/1.0 400 Bad Request
+|     Accept-Ranges: bytes
+|     Content-Length: 276
+|     Content-Type: application/xml
+|     Server: MinIO
+|     Strict-Transport-Security: max-age=31536000; includeSubDomains
+|     Vary: Origin
+|     X-Amz-Id-2: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8
+|     X-Amz-Request-Id: 18F664E4C6309772
+|     X-Content-Type-Options: nosniff
+|     X-Xss-Protection: 1; mode=block
+|     Date: Thu, 31 Dec 2026 16:53:54 GMT
+|     <?xml version="1.0" encoding="UTF-8"?>
+|     <Error><Code>InvalidRequest</Code><Message>Invalid Request (invalid argument)</Message><Resource>/</Resource><RequestId>18F664E4C6309772</RequestId><HostId>dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8</HostId></Error>
+|   HTTPOptions: 
+|     HTTP/1.0 200 OK
+|     Vary: Origin
+|     Date: Thu, 31 Dec 2026 16:53:55 GMT
+|_    Content-Length: 0
+|_http-server-header: MinIO
+|_http-title: Did not follow redirect to http://10.129.244.96:9001
+1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :
+SF-Port54321-TCP:V=7.991%I=7%D=12/31%Time=6B3688A2%P=x86_64-pc-linux-gnu%r
+SF:(GenericLines,67,"HTTP/1\.1\x20400\x20Bad\x20Request\r\nContent-Type:\x
+SF:20text/plain;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\n400\x20Ba
+SF:d\x20Request")%r(GetRequest,2B0,"HTTP/1\.0\x20400\x20Bad\x20Request\r\n
+SF:Accept-Ranges:\x20bytes\r\nContent-Length:\x20276\r\nContent-Type:\x20a
+SF:pplication/xml\r\nServer:\x20MinIO\r\nStrict-Transport-Security:\x20max
+SF:-age=31536000;\x20includeSubDomains\r\nVary:\x20Origin\r\nX-Amz-Id-2:\x
+SF:20dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8\r\nX
+SF:-Amz-Request-Id:\x2018F664E4C6309772\r\nX-Content-Type-Options:\x20nosn
+SF:iff\r\nX-Xss-Protection:\x201;\x20mode=block\r\nDate:\x20Thu,\x2031\x20
+SF:Dec\x202026\x2016:53:54\x20GMT\r\n\r\n<\?xml\x20version=\"1\.0\"\x20enc
+SF:oding=\"UTF-8\"\?>\n<Error><Code>InvalidRequest</Code><Message>Invalid\
+SF:x20Request\x20\(invalid\x20argument\)</Message><Resource>/</Resource><R
+SF:equestId>18F664E4C6309772</RequestId><HostId>dd9025bab4ad464b049177c95e
+SF:b6ebf374d3b3fd1af9251148b658df7ac2e3e8</HostId></Error>")%r(HTTPOptions
+SF:,59,"HTTP/1\.0\x20200\x20OK\r\nVary:\x20Origin\r\nDate:\x20Thu,\x2031\x
+SF:20Dec\x202026\x2016:53:55\x20GMT\r\nContent-Length:\x200\r\n\r\n")%r(RT
+SF:SPRequest,67,"HTTP/1\.1\x20400\x20Bad\x20Request\r\nContent-Type:\x20te
+SF:xt/plain;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\n400\x20Bad\x2
+SF:0Request")%r(Help,67,"HTTP/1\.1\x20400\x20Bad\x20Request\r\nContent-Typ
+SF:e:\x20text/plain;\x20charset=utf-8\r\nConnection:\x20close\r\n\r\n400\x
+SF:20Bad\x20Request")%r(SSLSessionReq,67,"HTTP/1\.1\x20400\x20Bad\x20Reque
+SF:st\r\nContent-Type:\x20text/plain;\x20charset=utf-8\r\nConnection:\x20c
+SF:lose\r\n\r\n400\x20Bad\x20Request")%r(FourOhFourRequest,2CB,"HTTP/1\.0\
+SF:x20400\x20Bad\x20Request\r\nAccept-Ranges:\x20bytes\r\nContent-Length:\
+SF:x20303\r\nContent-Type:\x20application/xml\r\nServer:\x20MinIO\r\nStric
+SF:t-Transport-Security:\x20max-age=31536000;\x20includeSubDomains\r\nVary
+SF::\x20Origin\r\nX-Amz-Id-2:\x20dd9025bab4ad464b049177c95eb6ebf374d3b3fd1
+SF:af9251148b658df7ac2e3e8\r\nX-Amz-Request-Id:\x2018F664E86FA1A548\r\nX-C
+SF:ontent-Type-Options:\x20nosniff\r\nX-Xss-Protection:\x201;\x20mode=bloc
+SF:k\r\nDate:\x20Thu,\x2031\x20Dec\x202026\x2016:54:10\x20GMT\r\n\r\n<\?xm
+SF:l\x20version=\"1\.0\"\x20encoding=\"UTF-8\"\?>\n<Error><Code>InvalidReq
+SF:uest</Code><Message>Invalid\x20Request\x20\(invalid\x20argument\)</Mess
+SF:age><Resource>/nice\x20ports,/Trinity\.txt\.bak</Resource><RequestId>18
+SF:F664E86FA1A548</RequestId><HostId>dd9025bab4ad464b049177c95eb6ebf374d3b
+SF:3fd1af9251148b658df7ac2e3e8</HostId></Error>");
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+Read data files from: /usr/share/nmap
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Thu Dec 31 17:54:18 2026 -- 1 IP address (1 host up) scanned in 43.69 seconds
+```
 
 La fase preliminar de reconocimiento de la infraestructura se inició mediante una exploración de los servicios de
 red accesibles, empleando Nmap para identificar los puertos expuestos y caracterizar las tecnologías subyacentes.
