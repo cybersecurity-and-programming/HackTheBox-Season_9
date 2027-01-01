@@ -4,9 +4,9 @@ Colección personal de writeups, notas y scripts desarrollados durante la Tempor
 
 Qué encontrarás aquí
 
-• Enumeración: Escaneos, descubrimiento de servicios y análisis de superficie de ataque.
-• Explotación: Desarrollo de exploits, abuso de configuraciones y acceso inicial.
-• Escalada de privilegios: Movimiento lateral y elevación de permisos.
+* **Enumeración:** Escaneos, descubrimiento de servicios y análisis de superficie de ataque.
+* **Explotación:** Desarrollo de exploits, abuso de configuraciones y acceso inicial.
+* **Escalada de privilegios:** Movimiento lateral y elevación de permisos.
 
 ## Progreso de la Temporada 9
 🟢 Easy, 🟡 Medium, 🔴 Hard, 🟣 Insane
