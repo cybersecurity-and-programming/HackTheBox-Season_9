@@ -9,10 +9,10 @@ Qué encontrarás aquí
 • Escalada de privilegios: Movimiento lateral y elevación de permisos.
 
 ## Progreso de la Temporada 9
+🟢 Easy, 🟡 Medium, 🔴 Hard, 🟣 Insane
 
 | Máquina | Fecha de Release | Nivel | Estado / Writeup |
 | :--- | :---: | :---: | :---: |
-| NombreMaquina1 | DD/MM/AAAA | Easy | [Ver Writeup](./NombreMaquina1/README.md) |
+| Facts | 30/Octubre/2026 | 🟢 Easy | [Ver Writeup](./Hack The Box - Facts/Facts.md) |
 | NombreMaquina2 | DD/MM/AAAA | Medium | [Ver Writeup](./NombreMaquina2/README.md) |
-| NombreMaquina3 | DD/MM/AAAA | Hard | 🔒 Activa (Protegido) |
-| NombreMaquina4 | DD/MM/AAAA | Insane | ⏳ Pendiente |
+
