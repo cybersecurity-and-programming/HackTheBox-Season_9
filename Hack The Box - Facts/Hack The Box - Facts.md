@@ -574,10 +574,7 @@ ejecución arbitraria de código privilegiado, permitiendo superar la separació
 y el superusuario del sistema.
 
 La   obtención  de  una  sesión  con  privilegios  de  root  representó  la  culminación  de  la   cadena   de  compromiso
-identificada durante la evaluación, que había progresado desde la explotación de una deficiencia de autorización.
-
-<img src="assets/26.png">
-en Camaleon CMS hasta el acceso a credenciales de almacenamiento, la recuperación de material criptográfico
+identificada durante la evaluación, que había progresado desde la explotación de una deficiencia de autorización en Camaleon CMS hasta el acceso a credenciales de almacenamiento, la recuperación de material criptográfico
 SSH y, finalmente, el compromiso del contexto de ejecución de máxima autoridad del sistema operativo.
 
-
+<img src="assets/26.png">
